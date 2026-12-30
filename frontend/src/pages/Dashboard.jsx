@@ -16,8 +16,7 @@ function Dashboard() {
 
   const [sections, setSections] = useState([]);
 
-  const [reportPath, setReportPath] = useState("");
-  const [pptPath, setPptPath] = useState("");
+  const [researchId, setResearchId] = useState(null);
   const [hero, setHero] = useState(null);
 
   const startResearch = async (topic, file) => {
@@ -54,9 +53,7 @@ function Dashboard() {
 
       setSections(response.data.sections || []);
 
-      setReportPath(response.data.report_path);
-
-      setPptPath(response.data.ppt_path);
+      setResearchId(response.data.research_id);
 
     } catch (error) {
 
@@ -174,8 +171,7 @@ function Dashboard() {
               report={report}
               hero={hero}
               sections={sections}
-              reportPath={reportPath}
-              pptPath={pptPath}
+              researchId={researchId}
             />
 
           </div>
