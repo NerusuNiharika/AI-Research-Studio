@@ -2,20 +2,18 @@ import os
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_qdrant import QdrantVectorStore
 
 from config.settings import (
-    QDRANT_URL,
-    QDRANT_API_KEY,
     COLLECTION_NAME,
     CHUNK_SIZE,
     CHUNK_OVERLAP,
 )
 
 from rag.embeddings import get_embeddings
+from rag.retriever import get_vector_store
 
 
-def upload_pdf_to_qdrant(pdf_path: str):
+def upload_pdf_to_qdrant(pdf_path: str, owner_id: str, original_name: str):
 
     # -----------------------------
     # Load PDF
@@ -37,20 +35,17 @@ def upload_pdf_to_qdrant(pdf_path: str):
     chunks = splitter.split_documents(documents)
 
     # -----------------------------
-    # Connect to Existing Collection
+    # Tag every chunk with its owner
     # -----------------------------
 
-    vector_store = QdrantVectorStore.from_existing_collection(
-        embedding=get_embeddings(),
-        url=QDRANT_URL,
-        api_key=QDRANT_API_KEY,
-        collection_name=COLLECTION_NAME,
-)
+    for chunk in chunks:
+        chunk.metadata["owner_id"] = owner_id
+        chunk.metadata["source"] = original_name
 
     # -----------------------------
     # Add Uploaded PDF Chunks
     # -----------------------------
 
-    vector_store.add_documents(chunks)
+    get_vector_store().add_documents(chunks)
 
     print(f"Successfully added {len(chunks)} chunks to '{COLLECTION_NAME}'")
