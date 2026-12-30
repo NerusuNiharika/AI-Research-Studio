@@ -1,4 +1,5 @@
 from langchain_qdrant import QdrantVectorStore
+from qdrant_client import models
 
 from config.settings import (
     COLLECTION_NAME,
@@ -9,34 +10,64 @@ from config.settings import (
 from rag.embeddings import get_embeddings
 
 
-retriever = None
+_vector_store = None
 
 
-def get_retriever():
-    global retriever
+def ensure_payload_indexes(client):
+    """Index the fields used for filtering (safe to call repeatedly)."""
 
-    if retriever is None:
-        vector_store = QdrantVectorStore.from_existing_collection(
+    for field in ("metadata.owner_id", "metadata.visibility"):
+        client.create_payload_index(
+            collection_name=COLLECTION_NAME,
+            field_name=field,
+            field_schema=models.PayloadSchemaType.KEYWORD,
+        )
+
+
+def get_vector_store():
+    global _vector_store
+
+    if _vector_store is None:
+        store = QdrantVectorStore.from_existing_collection(
             embedding=get_embeddings(),
             url=QDRANT_URL,
             api_key=QDRANT_API_KEY,
             collection_name=COLLECTION_NAME,
         )
 
-        retriever = vector_store.as_retriever(
-            search_kwargs={"k": 2}
-        )
+        ensure_payload_indexes(store.client)
 
-    return retriever
+        _vector_store = store
+
+    return _vector_store
 
 
-def retrieve_context(query: str) -> str:
+def access_filter(owner_id: str) -> models.Filter:
+    """Match the user's own chunks OR chunks explicitly marked public."""
 
-    documents = get_retriever().invoke(query)
+    if not owner_id:
+        raise ValueError("owner_id is required for retrieval.")
 
-    context = "\n\n".join(
-        document.page_content
-        for document in documents
+    return models.Filter(
+        should=[
+            models.FieldCondition(
+                key="metadata.owner_id",
+                match=models.MatchValue(value=owner_id),
+            ),
+            models.FieldCondition(
+                key="metadata.visibility",
+                match=models.MatchValue(value="public"),
+            ),
+        ]
     )
 
-    return context
+
+def retrieve_context(query: str, owner_id: str) -> str:
+
+    documents = get_vector_store().similarity_search(
+        query,
+        k=2,
+        filter=access_filter(owner_id),
+    )
+
+    return "\n\n".join(document.page_content for document in documents)
