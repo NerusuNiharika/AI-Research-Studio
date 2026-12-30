@@ -9,9 +9,7 @@ function ResearchResults({
 
   sections,
 
-  reportPath,
-
-  pptPath,
+  researchId,
 
 }) {
 
@@ -271,15 +269,13 @@ function ResearchResults({
 
       </div>
 
-      {(reportPath || pptPath) && (
+      {researchId && (
 
         <div className="downloadArea">
 
           <DownloadButtons
 
-            reportPath={reportPath}
-
-            pptPath={pptPath}
+            researchId={researchId}
 
           />
 
