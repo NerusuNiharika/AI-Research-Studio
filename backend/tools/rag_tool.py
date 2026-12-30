@@ -4,9 +4,9 @@ from rag.retriever import retrieve_context
 
 
 @tool
-def rag_tool(query: str) -> str:
+def rag_tool(query: str, owner_id: str) -> str:
     """
-    Retrieve relevant information from the vector database.
+    Retrieve relevant information from the user's documents in the vector database.
     """
 
-    return retrieve_context(query)
+    return retrieve_context(query, owner_id)
