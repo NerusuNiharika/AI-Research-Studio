@@ -1,31 +1,25 @@
-function DownloadButtons({ reportPath, pptPath }) {
+import { downloadFile } from "../services/download";
 
-  const API = "http://127.0.0.1:8000";
-
+function DownloadButtons({ researchId }) {
   return (
-
     <div className="downloadButtons">
-
       <button
-        className={`downloadBtn reportBtn ${!reportPath ? "disabledBtn" : ""}`}
-        disabled={!reportPath}
-        onClick={() => window.open(`${API}/${reportPath}`, "_blank")}
+        className={`downloadBtn reportBtn ${!researchId ? "disabledBtn" : ""}`}
+        disabled={!researchId}
+        onClick={() => downloadFile(researchId, "report")}
       >
         📄 Download Report
       </button>
 
       <button
-        className={`downloadBtn pptBtn ${!pptPath ? "disabledBtn" : ""}`}
-        disabled={!pptPath}
-        onClick={() => window.open(`${API}/${pptPath}`, "_blank")}
+        className={`downloadBtn pptBtn ${!researchId ? "disabledBtn" : ""}`}
+        disabled={!researchId}
+        onClick={() => downloadFile(researchId, "ppt")}
       >
         📊 Download Presentation
       </button>
-
     </div>
-
   );
-
 }
 
 export default DownloadButtons;
