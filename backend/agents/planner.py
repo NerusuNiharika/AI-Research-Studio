@@ -4,7 +4,7 @@ from memory.state import ResearchState
 from llm import llm
 
 
-def planner_agent(state: ResearchState) -> ResearchState:
+def planner_agent(state: ResearchState) -> dict:
 
     print("\n========== PLANNER AGENT ==========")
 
@@ -49,10 +49,10 @@ Do not add explanations or extra text.
 
             plan.append(line)
 
-    state["research_plan"] = plan[:4]
+    plan = plan[:4]
 
     print("\nResearch Objectives:")
-    for i, item in enumerate(state["research_plan"], start=1):
+    for i, item in enumerate(plan, start=1):
         print(f"{i}. {item}")
 
-    return state
+    return {"research_plan": plan}
