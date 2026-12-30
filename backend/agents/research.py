@@ -7,51 +7,60 @@ from tools.web_search import web_search_tool
 from tools.rag_tool import rag_tool
 
 
-def research_agent(state: ResearchState) -> ResearchState:
+def research_agent(state: ResearchState) -> dict:
 
     print("\n========== RESEARCH AGENT ==========")
 
-    state["research_results"] = []
+    # Present only when the reviewer rejected the previous pass
+    feedback = ""
+    previous = []
 
-    print(f"Number of Objectives: {len(state['research_plan'])}")
+    if state["retry_count"] > 0:
+        feedback = state["reviewer_feedback"]
+        previous = state["research_results"]
 
-    for i, objective in enumerate(state["research_plan"], start=1):
+    results = []
 
-        print(f"\n========== OBJECTIVE {i} ==========")
+    for i, objective in enumerate(state["research_plan"]):
+
+        print(f"\n========== OBJECTIVE {i + 1} ==========")
         print(objective)
 
-        # -------------------------------
-        # WEB SEARCH
-        # -------------------------------
-        print("\nRunning Web Search...")
+        # Steer the search toward the missing points (queries must stay short)
+        query = objective
 
-        web_results = web_search_tool.invoke(
-            {
-                "query": objective
-            }
-        )
+        if feedback:
+            query = f"{objective} {feedback}"[:380]
 
-        print("✅ Web Search Completed")
-
-        # -------------------------------
-        # RAG SEARCH
-        # -------------------------------
-        print("\nRunning RAG Search...")
+        web_results = web_search_tool.invoke({"query": query})
 
         rag_context = rag_tool.invoke(
             {
-                "query": objective
+                "query": query,
+                "owner_id": state["owner_id"],
             }
         )
 
-        print("✅ RAG Search Completed")
+        revision = ""
+
+        if feedback and i < len(previous):
+            revision = f"""
+Previous Summary:
+{previous[i]}
+
+Reviewer Feedback (on the research as a whole):
+{feedback}
+
+Improve the previous summary. Address the feedback points that relate to
+this objective, using only the sources below and the previous summary.
+"""
 
         prompt = f"""
 You are an expert research assistant.
 
 Research Objective:
 {objective}
-
+{revision}
 Web Search Results:
 {web_results}
 
@@ -64,30 +73,15 @@ Instructions:
 - Merge both sources into a single coherent summary.
 - Do not repeat duplicate information.
 - Do not contradict the uploaded PDF unless the web source clearly provides newer facts.
-- Write a concise research summary of approximately 120–150 words.
+- Write a concise research summary of approximately 120-150 words.
 - Focus only on the most important facts.
 - End with one short concluding sentence.
 """
 
-        # -------------------------------
-        # LLM
-        # -------------------------------
-        print("\nCalling LLM...")
+        response = llm.invoke([HumanMessage(content=prompt)])
 
-        response = llm.invoke(
-            [
-                HumanMessage(content=prompt)
-            ]
-        )
-
-        print("✅ LLM Response Received")
-
-        state["research_results"].append(
-            response.content
-        )
-
-        print("✅ Research Summary Saved")
+        results.append(response.content)
 
     print("\n========== RESEARCH COMPLETED ==========")
 
-    return state
+    return {"research_results": results}
