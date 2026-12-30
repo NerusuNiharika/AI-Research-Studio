@@ -13,6 +13,8 @@ from config.settings import (
 
 from rag.embeddings import get_embeddings
 
+from rag.retriever import ensure_payload_indexes
+
 from tools.pdf_loader import load_pdf_documents
 
 
@@ -30,6 +32,11 @@ chunks = text_splitter.split_documents(
 )
 
 print(f"Chunks created: {len(chunks)}")
+
+# The bundled docs are shared reference material, visible to every user
+for chunk in chunks:
+    chunk.metadata["visibility"] = "public"
+
 vector_store = QdrantVectorStore.from_documents(
     documents=chunks,
     embedding=get_embeddings(),
@@ -38,5 +45,7 @@ vector_store = QdrantVectorStore.from_documents(
     collection_name=COLLECTION_NAME,
     batch_size=32
 )
+
+ensure_payload_indexes(vector_store.client)
 
 print("Documents stored successfully in Qdrant.")
