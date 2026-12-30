@@ -5,12 +5,17 @@ from memory.state import ResearchState
 from llm import llm
 
 
-def reviewer_agent(state: ResearchState) -> ResearchState:
+def reviewer_agent(state: ResearchState) -> dict:
 
     print("\n========== REVIEWER AGENT ==========")
 
-    research_text = "\n\n".join(state["research_results"])
-    research_text = research_text[:3000]
+    # Give every summary its own budget so none is cut off entirely
+    research_text = "\n\n".join(
+        f"Objective: {objective}\nSummary: {summary[:1500]}"
+        for objective, summary in zip(
+            state["research_plan"], state["research_results"]
+        )
+    )
 
     prompt = f"""
 You are an expert research reviewer.
@@ -29,24 +34,21 @@ APPROVED
 Keep the response under 100 words.
 """
 
-    print("Reviewing Research...")
+    response = llm.invoke([HumanMessage(content=prompt)])
 
-    response = llm.invoke(
-        [
-            HumanMessage(content=prompt)
-        ]
-    )
+    feedback = response.content.strip()
 
-    print("Review Completed.")
+    # Tolerate Markdown such as **APPROVED**
+    approved = feedback.lstrip("*#_ ").upper().startswith("APPROVED")
 
-    feedback = response.content
+    retry_count = state["retry_count"]
 
-    state["reviewer_feedback"] = feedback
+    if not approved:
+        retry_count += 1
+        print(f"Retry Count: {retry_count}")
 
-    state["approved"] = feedback.upper().startswith("APPROVED")
-
-    if not state["approved"]:
-        state["retry_count"] += 1
-        print(f"Retry Count: {state['retry_count']}")
-
-    return state
+    return {
+        "reviewer_feedback": feedback,
+        "approved": approved,
+        "retry_count": retry_count,
+    }
