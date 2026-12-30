@@ -15,6 +15,8 @@ class ReportSection(BaseModel):
 
 
 class ResearchResponse(BaseModel):
+    research_id: int
+
     report: str
 
     hero: Optional[ReportImage] = None
