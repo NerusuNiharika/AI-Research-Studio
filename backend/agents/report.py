@@ -1,5 +1,6 @@
 from datetime import datetime
 import re
+from uuid import uuid4
 
 from langchain_core.messages import HumanMessage
 
@@ -75,13 +76,13 @@ cyber security data center
     return response.content.strip()
 
 
-def report_agent(state: ResearchState) -> ResearchState:
+def report_agent(state: ResearchState) -> dict:
 
     print("\n========== REPORT AGENT ==========")
 
     research_text = "\n\n".join(state["research_results"])
 
-    research_text = research_text[:5000]
+    research_text = research_text[:8000]
 
     prompt = f"""
 You are an expert technical research writer.
@@ -235,52 +236,41 @@ Rules:
 
         pass
 
-    state["report"] = report
-
-    state["summary"] = summary
-
-    state["references"] = references
-
-    state["sections"] = report_with_images["sections"]
-
-    state["hero"] = report_with_images["hero"]
-
-    state["images"] = report_with_images
-
-    safe_topic = re.sub(
-
-        r"[^a-zA-Z0-9]+",
-
-        "_",
-
-        state["topic"]
-
-    )
+    # Unique names so two runs can never overwrite each other's files
+    safe_topic = re.sub(r"[^a-zA-Z0-9]+", "_", state["topic"])[:60]
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    report_path = f"reports/{safe_topic}_{timestamp}.docx"
+    name = f"{safe_topic}_{timestamp}_{uuid4().hex[:8]}"
 
-    ppt_path = f"presentations/{safe_topic}_{timestamp}.pptx"
+    report_path = f"reports/{name}.docx"
+
+    ppt_path = f"presentations/{name}.pptx"
 
     generate_report(
-    report=report,
-    hero=report_with_images["hero"],
-    sections=report_with_images["sections"],
-    filename=report_path
-)
+        report=report,
+        hero=report_with_images["hero"],
+        sections=report_with_images["sections"],
+        filename=report_path,
+    )
+
     generate_ppt(
-    title=state["topic"],
-    report=report,
-    hero=report_with_images["hero"],
-    sections=report_with_images["sections"],
-    filename=ppt_path
-)
-
-    state["report_path"] = report_path
-
-    state["ppt_path"] = ppt_path
+        title=state["topic"],
+        report=report,
+        hero=report_with_images["hero"],
+        sections=report_with_images["sections"],
+        filename=ppt_path,
+    )
 
     print("Documents Saved Successfully.")
 
-    return state
+    return {
+        "report": report,
+        "summary": summary,
+        "references": references,
+        "sections": report_with_images["sections"],
+        "hero": report_with_images["hero"],
+        "images": report_with_images,
+        "report_path": report_path,
+        "ppt_path": ppt_path,
+    }
