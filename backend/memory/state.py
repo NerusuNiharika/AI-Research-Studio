@@ -1,5 +1,4 @@
-from typing_extensions import TypedDict, Annotated
-import operator
+from typing_extensions import TypedDict
 
 
 class ResearchState(TypedDict):
@@ -7,11 +6,15 @@ class ResearchState(TypedDict):
     # User Input
     topic: str
 
+    # Identifies whose uploaded documents may be retrieved
+    owner_id: str
+
     # Planner Output
     research_plan: list[str]
 
     # Research Results
-    research_results: Annotated[list[str], operator.add]
+    # No reducer: each research pass replaces the previous one
+    research_results: list[str]
 
     # Reviewer
     reviewer_feedback: str
