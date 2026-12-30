@@ -1,6 +1,7 @@
 from memory.state import ResearchState
 
-def manager_agent(state: ResearchState) -> ResearchState:
+
+def manager_agent(state: ResearchState) -> dict:
 
     print("\n========== MANAGER AGENT ==========")
 
@@ -9,4 +10,5 @@ def manager_agent(state: ResearchState) -> ResearchState:
 
     print(f"Topic : {state['topic']}")
 
-    return state
+    # Return only changed keys (nothing changes here)
+    return {}
