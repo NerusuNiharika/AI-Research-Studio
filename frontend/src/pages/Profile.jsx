@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import { getResearchHistory } from "../services/profile";
+import { downloadFile } from "../services/download";
 import "./Profile.css";
 
 function Profile() {
@@ -104,25 +105,19 @@ function Profile() {
 
                                         <div className="historyButtons">
 
-                                            <a
-                                                href={`http://127.0.0.1:8000/${item.report_path}`}
-                                                target="_blank"
-                                                rel="noreferrer"
+                                            <button
+                                                type="button"
+                                                onClick={() => downloadFile(item.id, "report")}
                                             >
-
                                                 📄 DOCX
+                                            </button>
 
-                                            </a>
-
-                                            <a
-                                                href={`http://127.0.0.1:8000/${item.ppt_path}`}
-                                                target="_blank"
-                                                rel="noreferrer"
+                                            <button
+                                                type="button"
+                                                onClick={() => downloadFile(item.id, "ppt")}
                                             >
-
                                                 📊 PPT
-
-                                            </a>
+                                            </button>
 
                                         </div>
 
