@@ -1,7 +1,6 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from api.routes import router
 
@@ -38,9 +37,7 @@ app.include_router(router)
 os.makedirs("reports", exist_ok=True)
 os.makedirs("presentations", exist_ok=True)
 
-# Serve generated files
-app.mount("/reports", StaticFiles(directory="reports"), name="reports")
-app.mount("/presentations", StaticFiles(directory="presentations"), name="presentations")
+# Generated files are served only by the authenticated /download route
 
 
 @app.get("/")
