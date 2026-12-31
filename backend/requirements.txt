@@ -34,3 +34,4 @@ lxml
 pillow
 requests
 httpx
+psycopg2-binary
