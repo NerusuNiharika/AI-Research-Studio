@@ -1,5 +1,5 @@
 from langchain_qdrant import QdrantVectorStore
-from qdrant_client import models
+from qdrant_client import QdrantClient, models
 
 from config.settings import (
     COLLECTION_NAME,
@@ -28,16 +28,25 @@ def get_vector_store():
     global _vector_store
 
     if _vector_store is None:
-        store = QdrantVectorStore.from_existing_collection(
-            embedding=get_embeddings(),
-            url=QDRANT_URL,
-            api_key=QDRANT_API_KEY,
+        client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
+
+        # Create the collection if it is missing (first deploy or deleted)
+        if not client.collection_exists(COLLECTION_NAME):
+            client.create_collection(
+                collection_name=COLLECTION_NAME,
+                vectors_config=models.VectorParams(
+                    size=384,  # all-MiniLM-L6-v2
+                    distance=models.Distance.COSINE,
+                ),
+            )
+
+        ensure_payload_indexes(client)
+
+        _vector_store = QdrantVectorStore(
+            client=client,
             collection_name=COLLECTION_NAME,
+            embedding=get_embeddings(),
         )
-
-        ensure_payload_indexes(store.client)
-
-        _vector_store = store
 
     return _vector_store
 
