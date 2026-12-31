@@ -23,7 +23,7 @@ qdrant-client
 tavily-python
 groq
 google-genai
-fastembed
+fastembed==0.9.1
 PyMuPDF
 pypdf
 python-docx
