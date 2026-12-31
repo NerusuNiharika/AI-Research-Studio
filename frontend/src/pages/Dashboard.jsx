@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 import { useState } from "react";
 
@@ -9,6 +10,8 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import api from "../services/api";
 
 function Dashboard() {
+
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
 
@@ -59,7 +62,27 @@ function Dashboard() {
 
       console.error(error);
 
-      alert("Research Failed");
+      const status = error.response?.status;
+
+      if (status === 401) {
+
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+
+        alert("Your session is no longer valid. Please register or log in again.");
+
+        navigate("/login");
+
+      } else {
+
+        const detail = error.response?.data?.detail;
+
+        alert(
+          `Research Failed (${status || "no response from server"})` +
+          (typeof detail === "string" ? `: ${detail}` : "")
+        );
+
+      }
 
     } finally {
 
