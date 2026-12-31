@@ -1,22 +1,38 @@
+import { useState } from "react";
 import { downloadFile } from "../services/download";
 
 function DownloadButtons({ researchId }) {
+  // Which file is being fetched: "report", "ppt" or null
+  const [busy, setBusy] = useState(null);
+
+  const handleDownload = async (kind) => {
+    setBusy(kind);
+
+    try {
+      await downloadFile(researchId, kind);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const disabled = !researchId || busy !== null;
+
   return (
     <div className="downloadButtons">
       <button
-        className={`downloadBtn reportBtn ${!researchId ? "disabledBtn" : ""}`}
-        disabled={!researchId}
-        onClick={() => downloadFile(researchId, "report")}
+        className={`downloadBtn reportBtn ${disabled ? "disabledBtn" : ""}`}
+        disabled={disabled}
+        onClick={() => handleDownload("report")}
       >
-        📄 Download Report
+        {busy === "report" ? "⏳ Downloading Report..." : "📄 Download Report"}
       </button>
 
       <button
-        className={`downloadBtn pptBtn ${!researchId ? "disabledBtn" : ""}`}
-        disabled={!researchId}
-        onClick={() => downloadFile(researchId, "ppt")}
+        className={`downloadBtn pptBtn ${disabled ? "disabledBtn" : ""}`}
+        disabled={disabled}
+        onClick={() => handleDownload("ppt")}
       >
-        📊 Download Presentation
+        {busy === "ppt" ? "⏳ Downloading Presentation..." : "📊 Download Presentation"}
       </button>
     </div>
   );
